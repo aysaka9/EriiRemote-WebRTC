@@ -1,0 +1,63 @@
+{
+  "name": "erii-remote-webrtc",
+  "version": "1.0.0",
+  "description": "EriiRemote-WebRTC - 路线A：彻底抛弃微软 RDP，基于 EasyTier + 内置 WebRTC 硬编串流的跨平台远程桌面",
+  "license": "MIT",
+  "main": "src/main.js",
+  "scripts": {
+    "download-easytier": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/download-easytier.ps1",
+    "start": "electron .",
+    "build": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^32.2.5",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.erii.remote.webrtc",
+    "productName": "Erii远程-WebRTC",
+    "copyright": "Copyright © 2026 EriiRemote Contributors",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/easytier",
+        "to": "easytier"
+      },
+      {
+        "from": "resources/default_config.json",
+        "to": "default_config.json"
+      }
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "nsis": {
+      "include": "build/installer.nsh",
+      "oneClick": false,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Erii远程-WebRTC",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "language": "2052",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
