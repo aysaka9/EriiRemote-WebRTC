@@ -186,15 +186,22 @@
 <div id="rtcOverlay" style="position:fixed;inset:0;background:#0b0f19;z-index:80;display:none;flex-direction:column;">
   <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:rgba(15,23,42,0.92);color:#fff;font-size:12px;gap:6px;">
     <span id="rtcTitle" style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">WebRTC 控屏</span>
-    <div style="display:flex;gap:6px;flex-shrink:0;">
-      <button class="btn btn-sec btn-sm" style="padding:4px 8px;" onclick="rtcRightClick()">右键</button>
-      <button class="btn btn-sec btn-sm" style="padding:4px 8px;" onclick="rtcScroll(120)">上滚</button>
-      <button class="btn btn-sec btn-sm" style="padding:4px 8px;" onclick="rtcScroll(-120)">下滚</button>
-      <button class="btn btn-danger btn-sm" style="padding:4px 8px;" onclick="closeRtcOverlay()">断开</button>
+    <div style="display:flex;gap:5px;flex-shrink:0;">
+      <button class="btn btn-sec btn-sm" style="padding:4px 7px;" id="mAudioBtn" onclick="toggleMobileAudio()">🔊</button>
+      <button class="btn btn-sec btn-sm" style="padding:4px 7px;" onclick="toggleMobileKb()">⌨️</button>
+      <button class="btn btn-sec btn-sm" style="padding:4px 7px;" onclick="rtcRightClick()">右键</button>
+      <button class="btn btn-sec btn-sm" style="padding:4px 7px;" onclick="rtcScroll(-120)">下滚</button>
+      <button class="btn btn-danger btn-sm" style="padding:4px 7px;" onclick="closeRtcOverlay()">断开</button>
     </div>
   </div>
+  <div id="mKbBar" style="display:none;padding:6px 10px;background:#1e293b;gap:6px;align-items:center;">
+    <input class="input" id="mKbInput" placeholder="输入中文或英文发送给电脑..." style="padding:7px 10px;font-size:13px;" onkeydown="if(event.key==='Enter')sendMobileKbText()" />
+    <button class="btn btn-primary btn-sm" onclick="sendMobileKbText()">发送</button>
+    <button class="btn btn-sec btn-sm" onclick="sendMobileVk(13)">回车</button>
+    <button class="btn btn-sec btn-sm" onclick="sendMobileVk(8)">退格</button>
+  </div>
   <div style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-    <video id="rtcMobileVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:contain;touch-action:none;"></video>
+    <video id="rtcMobileVideo" autoplay playsinline style="width:100%;height:100%;object-fit:contain;touch-action:none;"></video>
     <div id="rtcMobileMsg" style="position:absolute;color:#cbd5e1;font-size:13px;pointer-events:none;">正在建立 WebRTC 视频流...</div>
   </div>
 </div>
@@ -651,6 +658,31 @@ function rtcRightClick() {
   setTimeout(() => sendMobileInput(`mu|${mLastNorm[0]}|${mLastNorm[1]}|2`), 40);
 }
 function rtcScroll(delta) { sendMobileInput(`w|${delta}`); }
+function toggleMobileAudio() {
+  const v = document.getElementById('rtcMobileVideo');
+  v.muted = !v.muted;
+  document.getElementById('mAudioBtn').textContent = v.muted ? '🔇' : '🔊';
+}
+function toggleMobileKb() {
+  const bar = document.getElementById('mKbBar');
+  const show = bar.style.display === 'none';
+  bar.style.display = show ? 'flex' : 'none';
+  if (show) document.getElementById('mKbInput').focus();
+}
+function sendMobileVk(vk) {
+  sendMobileInput(`kd|${vk}`);
+  setTimeout(() => sendMobileInput(`ku|${vk}`), 30);
+}
+function sendMobileKbText() {
+  const inp = document.getElementById('mKbInput');
+  const txt = inp.value;
+  if (!txt) return;
+  const bytes = new TextEncoder().encode(txt);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  sendMobileInput('txt|' + btoa(bin));
+  inp.value = '';
+}
 function closeRtcOverlay() {
   document.getElementById('rtcOverlay').style.display = 'none';
   if (mPc) { try { mPc.close(); } catch {} mPc = null; mDc = null; }
@@ -666,6 +698,7 @@ async function openMobileWebRtc(dev) {
   mPc = new RTCPeerConnection({ iceServers: [] });
   mDc = mPc.createDataChannel('input', { ordered: true });
   mPc.addTransceiver('video', { direction: 'recvonly' });
+  mPc.addTransceiver('audio', { direction: 'recvonly' });
   mPc.ontrack = (ev) => {
     document.getElementById('rtcMobileVideo').srcObject = ev.streams[0];
     document.getElementById('rtcMobileMsg').style.display = 'none';

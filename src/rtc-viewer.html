@@ -46,13 +46,20 @@
     <option value="1280x30">720P · 30fps</option>
     <option value="2560x60">2K · 60fps</option>
   </select>
+  <button class="tbtn" id="btnAudio">🔊 声音开</button>
+  <button class="tbtn" id="btnTypeText">⌨️ 中文输入</button>
   <button class="tbtn" id="btnScreenOff">🖤 隐私息屏</button>
   <button class="tbtn" id="btnFull">⛶ 全屏</button>
   <button class="tbtn danger" id="btnDisc">断开</button>
 </div>
+<div id="textBar" style="display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.92);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:8px 10px;z-index:25;gap:8px;align-items:center;">
+  <input id="textInput" type="text" placeholder="输入中文或任意文本，回车直接上屏到远端..." style="width:320px;padding:6px 10px;border-radius:8px;border:none;outline:none;font-size:13px;" />
+  <button class="tbtn" id="btnSendText">发送</button>
+  <button class="tbtn" id="btnCloseText">✕</button>
+</div>
 <div id="statusMask"><div id="statusMsg">正在建立 WebRTC 硬件加密直连...</div></div>
 <div id="stage">
-  <video id="remoteVideo" autoplay playsinline muted></video>
+  <video id="remoteVideo" autoplay playsinline></video>
 </div>
 
 <script>
@@ -95,6 +102,7 @@ async function connect() {
   pc = new RTCPeerConnection({ iceServers: [] });
   dc = pc.createDataChannel('input', { ordered: true });
   pc.addTransceiver('video', { direction: 'recvonly' });
+  pc.addTransceiver('audio', { direction: 'recvonly' });
 
   pc.ontrack = (ev) => {
     const v = document.getElementById('remoteVideo');
@@ -179,14 +187,47 @@ video.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 window.addEventListener('keydown', (e) => {
-  if (e.target && e.target.tagName === 'SELECT') return;
+  if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
   e.preventDefault();
   sendCmd(`kd|${e.keyCode}`);
 });
 window.addEventListener('keyup', (e) => {
-  if (e.target && e.target.tagName === 'SELECT') return;
+  if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
   e.preventDefault();
   sendCmd(`ku|${e.keyCode}`);
+});
+
+function sendUnicodeText(txt) {
+  if (!txt) return;
+  const bytes = new TextEncoder().encode(txt);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  sendCmd('txt|' + btoa(bin));
+}
+
+document.getElementById('btnAudio').addEventListener('click', () => {
+  const v = document.getElementById('remoteVideo');
+  v.muted = !v.muted;
+  document.getElementById('btnAudio').textContent = v.muted ? '🔇 已静音' : '🔊 声音开';
+});
+
+document.getElementById('btnTypeText').addEventListener('click', () => {
+  const bar = document.getElementById('textBar');
+  const show = bar.style.display === 'none';
+  bar.style.display = show ? 'flex' : 'none';
+  if (show) document.getElementById('textInput').focus();
+});
+document.getElementById('btnCloseText').addEventListener('click', () => {
+  document.getElementById('textBar').style.display = 'none';
+});
+function flushTextInput() {
+  const inp = document.getElementById('textInput');
+  const val = inp.value;
+  if (val) { sendUnicodeText(val); inp.value = ''; }
+}
+document.getElementById('btnSendText').addEventListener('click', flushTextInput);
+document.getElementById('textInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); flushTextInput(); }
 });
 
 document.getElementById('presetSel').addEventListener('change', () => connect());

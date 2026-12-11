@@ -1,6 +1,6 @@
 {
   "name": "erii-remote-webrtc",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "EriiRemote-WebRTC - 路线A：彻底抛弃微软 RDP，基于 EasyTier + 内置 WebRTC 硬编串流的跨平台远程桌面",
   "license": "MIT",
   "main": "src/main.js",

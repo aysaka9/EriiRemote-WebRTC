@@ -26,18 +26,26 @@ window.rtcBridge.onOffer(async ({ reqId, sdp, type, maxWidth, maxFps }) => {
     }
     const w = Math.min(Math.max(Number(maxWidth) || 1920, 640), 3840);
     const fps = Math.min(Math.max(Number(maxFps) || 60, 10), 60);
-    localStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        mandatory: {
-          chromeMediaSource: 'desktop',
-          chromeMediaSourceId: src.id,
-          maxWidth: w,
-          maxHeight: Math.round(w * 9 / 16),
-          maxFrameRate: fps
-        }
+    const videoConstraint = {
+      mandatory: {
+        chromeMediaSource: 'desktop',
+        chromeMediaSourceId: src.id,
+        maxWidth: w,
+        maxHeight: Math.round(w * 9 / 16),
+        maxFrameRate: fps
       }
-    });
+    };
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { mandatory: { chromeMediaSource: 'desktop' } },
+        video: videoConstraint
+      });
+    } catch {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: videoConstraint
+      });
+    }
 
     pc = new RTCPeerConnection({ iceServers: [] });
     for (const track of localStream.getTracks()) {
